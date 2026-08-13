@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>BUS3306 Flip Cards — Business &amp; Society</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1c2733; --muted:#5b6b7a;
+    --accent:#25447a; --accent-soft:#e7eefb; --line:#e2e8f2;
+    --gold:#f0a500; --front:#ffffff; --back:#1b3a6b;
+    --shadow:0 10px 30px rgba(28,39,51,.15);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg); color:var(--ink); line-height:1.5;}
+  header{background:linear-gradient(135deg,#1b3a6b,#25447a 60%,#2f5caa);
+         color:#fff; padding:18px 18px 16px;}
+  .wrap{max-width:680px; margin:0 auto; padding:0 6px;}
+  .brand{font-size:12px; letter-spacing:1.5px; text-transform:uppercase; opacity:.85; font-weight:600;}
+  h1{font-size:22px; margin:2px 0 2px; font-weight:700;}
+  .sub{font-size:13px; opacity:.9;}
+  /* controls */
+  .controls{display:flex; gap:10px; padding:14px 18px; background:var(--card);
+            border-bottom:1px solid var(--line); flex-wrap:wrap; align-items:center; position:sticky; top:0; z-index:5;}
+  .controls label{font-size:12px; color:var(--muted); font-weight:600; margin-right:4px;}
+  select{padding:8px 10px; border:1.5px solid var(--line); border-radius:9px; font-size:13px;
+         background:#fff; color:var(--ink); font-family:inherit;}
+  .btn{background:var(--accent); color:#fff; border:none; border-radius:9px; padding:9px 14px;
+       font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:#fff; color:var(--accent); border:1.5px solid var(--accent);}
+  main{padding:26px 18px 40px; display:flex; flex-direction:column; align-items:center;}
+  .progress{font-size:13px; color:var(--muted); font-weight:600; margin-bottom:16px; letter-spacing:.3px;}
+  .progress b{color:var(--accent); font-size:15px;}
+  /* card flip */
+  .scene{width:100%; max-width:520px; perspective:1400px; margin:0 auto;}
+  .card{position:relative; width:100%; height:340px; transform-style:preserve-3d;
+        cursor:pointer; transition:transform .55s cubic-bezier(.4,.2,.2,1);}
+  .card.flipped{transform:rotateY(180deg);}
+  .face{position:absolute; top:0; left:0; width:100%; height:100%; backface-visibility:hidden;
+        -webkit-backface-visibility:hidden; border-radius:16px; box-shadow:var(--shadow);
+        display:flex; flex-direction:column; padding:26px; overflow:hidden;}
+  .face.front{background:var(--front); border:1px solid var(--line);
+        justify-content:center; align-items:center; text-align:center;}
+  .face.back{background:var(--back); color:#fff; transform:rotateY(180deg);
+        justify-content:flex-start; overflow-y:auto;}
+  .face .cfoot{position:absolute; bottom:12px; left:0; right:0; text-align:center;
+        font-size:11px; opacity:.55; letter-spacing:1px; text-transform:uppercase; font-weight:600;}
+  .face.front .cfoot{color:var(--muted);}
+  .face.back .cfoot{color:#c9d6ea;}
+  .front-label{position:absolute; top:16px; left:20px; font-size:11px; letter-spacing:1.2px;
+        text-transform:uppercase; color:var(--muted); font-weight:700;}
+  .term{font-size:22px; font-weight:800; color:var(--ink); line-height:1.3;}
+  .unit-badge{position:absolute; top:16px; right:20px; background:var(--accent-soft); color:var(--accent);
+        border-radius:12px; padding:3px 9px; font-size:11px; font-weight:700;}
+  .back-title{font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:#aac2ea;
+        font-weight:700; margin-bottom:8px;}
+  .def{font-size:15.5px; line-height:1.5; color:#f2f6fc; margin:0;}
+  .hook{margin-top:14px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18);
+        border-radius:10px; padding:10px 12px; font-size:13px; color:#e8eef8;}
+  .hook b{display:block; font-size:10px; letter-spacing:1.2px; text-transform:uppercase; color:#ffd54a; margin-bottom:3px;}
+  .hidden{display:none !important;}
+  .nav{display:flex; gap:14px; margin-top:22px; align-items:center;}
+  .nav .btn{min-width:64px; padding:11px 0; font-size:20px; line-height:1;}
+  .tap-hint{font-size:12px; color:var(--muted); margin-top:14px;}
+  footer{color:var(--muted); font-size:12px; text-align:center; padding:10px 18px 30px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">UoPeople · BUS 3306 · Business &amp; Society</div>
+    <h1>Flip-Card Flashcards</h1>
+    <div class="sub">108 terms across 9 units · tap a card to flip it</div>
+  </div>
+</header>
+
+<div class="controls">
+  <label for="unitFilter">Filter:</label>
+  <select id="unitFilter">
+    <option value="all">All Units</option>
+  </select>
+  <button class="btn ghost" id="shuffleBtn">Shuffle</button>
+  <button class="btn ghost" id="resetBtn">Reset Order</button>
+</div>
+
+<main>
+  <div class="progress">Card <b id="cardIdx">1</b> of <b id="cardTotal">108</b> · <span id="curUnit">Unit 1</span></div>
+  <div class="scene">
+    <div class="card" id="card">
+      <div class="face front" id="frontFace">
+        <div class="front-label">Term</div>
+        <div class="unit-badge" id="frontUnit"></div>
+        <div class="term" id="term"></div>
+        <div class="cfoot">Tap to flip</div>
+      </div>
+      <div class="face back" id="backFace">
+        <div class="back-title">Definition</div>
+        <p class="def" id="def"></p>
+        <div class="hook hidden" id="hook"><b>Memory hook</b><span id="hookText"></span></div>
+        <div class="cfoot">Unit <span id="backUnit"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="btn ghost" id="prevBtn">&#8592;</button>
+    <button class="btn" id="flipBtn">Flip</button>
+    <button class="btn ghost" id="nextBtn">&#8594;</button>
+  </div>
+  <div class="tap-hint">Tip: tap the card to flip · use arrow keys to navigate</div>
+</main>
+
+<footer>BUS3306 Flip Cards · self-contained study tool</footer>
+
+<script>
+const FLASHCARDS = [{"unit": 1, "title": null, "cards": [{"unit": 1, "title": null, "front": "Business", "back": "Organizations engaged in making a product or providing a service for profit.", "hook": "If it sells something or serves someone to earn money, it's a business."}, {"unit": 1, "title": null, "front": "Society", "back": "Human beings and the social structures they create.", "hook": "Society = people + the systems they build (laws, culture, institutions)."}, {"unit": 1, "title": null, "front": "Interactive system (business and society)", "back": "Business and society influence each other continuously.", "hook": "Think two-way street — business changes society, society changes business."}, {"unit": 1, "title": null, "front": "General Systems Theory (GST)", "back": "Organisms (including businesses) don't exist in isolation; they are embedded in a broader social environment.", "hook": "No firm is an island — every business is part of a bigger system."}, {"unit": 1, "title": null, "front": "Macroenvironment (PEST)", "back": "Political, Economic, Social, and Technological forces shaping the business environment.", "hook": "PEST = the big four outside forces that shape every business decision."}, {"unit": 1, "title": null, "front": "Dynamic force — Changing societal expectations", "back": "Shifting public demands alter what businesses must address.", "hook": "What society expects today may be obsolete tomorrow — companies must keep up."}, {"unit": 1, "title": null, "front": "Dynamic force — Ethical reasoning", "back": "Evolving moral standards shape acceptable business conduct.", "hook": "What was \"acceptable\" yesterday may be unethical today."}, {"unit": 1, "title": null, "front": "Dynamic force — Globalization", "back": "Expanding international connections redefine business scope and responsibilities.", "hook": "Your local business is now a global player — supply chains, customers, and rules cross borders."}, {"unit": 1, "title": null, "front": "Dynamic force — Evolving regulations", "back": "Laws change to address new social and economic challenges.", "hook": "When problems emerge, new rules follow — businesses must adapt or face penalties."}, {"unit": 1, "title": null, "front": "Dynamic force — Natural environment", "back": "Environmental concerns increasingly shape business strategy.", "hook": "Green is no longer optional — climate and resources drive business planning."}, {"unit": 1, "title": null, "front": "Dynamic force — Technological innovation", "back": "New technologies create opportunities and responsibilities for business.", "hook": "Tech gives you new tools — but also new duties (privacy, AI ethics, data security)."}, {"unit": 1, "title": null, "front": "Just in Time (JIT) Delivery", "back": "Coordinating with suppliers to minimize inventory costs.", "hook": "JIT = get parts exactly when needed — no warehouses full of stock."}, {"unit": 1, "title": null, "front": "Corporate alliances", "back": "Firms form alliances with competitors, suppliers, and stakeholders for operational efficiency.", "hook": "Sometimes rivals team up — alliances = efficiency through cooperation."}, {"unit": 1, "title": null, "front": "A clothing retailer announces it will only source cotton from certified sustainable farms after public pressure over water pollution. Which dynamic forces are at play?", "back": "Changing societal expectations (public pressure) + Natural environment (water pollution concerns). The retailer responds to shifting demands and environmental strategy.", "hook": "Spot the trigger (public outcry) and the response (environmental strategy)."}, {"unit": 1, "title": null, "front": "A manufacturer uses software to order raw materials so they arrive the exact day they're needed, cutting storage costs by 40%. Which concept applies?", "back": "Just in Time (JIT) Delivery — coordinating with suppliers to minimize inventory costs.", "hook": "\"Exact day\" + \"cutting storage costs\" = JIT signature."}]}, {"unit": 2, "title": null, "cards": [{"unit": 2, "title": null, "front": "Corporate social responsibility (CSR)", "back": "The impact of a company’s actions on society.", "hook": "CSR = how a firm behaves as a member of society."}, {"unit": 2, "title": null, "front": "Carroll’s Pyramid of CSR", "back": "Four-component model of responsibility: Economic → Legal → Ethical → Philanthropic.", "hook": "Build from bottom to top: “Profit, laws, ethics, give back.”"}, {"unit": 2, "title": null, "front": "Economic responsibility", "back": "The expectation that companies produce goods/services society wants, sell them fairly, and earn sufficient profit.", "hook": "“Make a profit by serving needs fairly.”"}, {"unit": 2, "title": null, "front": "Legal responsibility", "back": "The laws under which society and businesses are expected to operate.", "hook": "“Obey the rules of the game.”"}, {"unit": 2, "title": null, "front": "Ethical responsibility", "back": "Norms, standards, and values reflecting what consumers, employees, shareholders, and community regard as fair and just.", "hook": "“Go beyond law — do what’s right.”"}, {"unit": 2, "title": null, "front": "Philanthropic responsibility", "back": "Voluntary activities guided by the expectation that businesses “give back” to society.", "hook": "“Charity and community goodwill.”"}, {"unit": 2, "title": null, "front": "Corporate citizenship", "back": "A collection of concepts related to CSR — how businesses act as members of society.", "hook": "“A company as a citizen, not just a money-maker.”"}, {"unit": 2, "title": null, "front": "Business for Social Responsibility (BSR)", "back": "A national business alliance fostering socially responsible corporate policies.", "hook": "BSR = a group helping companies be responsible."}, {"unit": 2, "title": null, "front": "Corporate Social Performance (CSP) model", "back": "A conceptual framework integrating CSR, modes of responsiveness, and social/stakeholder issues.", "hook": "CSP = CSR + responsiveness + actual issues."}, {"unit": 2, "title": null, "front": "Corporate social responsiveness", "back": "An action-oriented variant — a business’s willingness and activity in responding to social demands.", "hook": "“Not just believing; actually responding.”"}, {"unit": 2, "title": null, "front": "Corporate sustainability", "back": "The goal of the triple bottom-line approach — enduring shareholder value within economic, social, and environmental spheres.", "hook": "“Lasting value across profit, people, planet.”"}, {"unit": 2, "title": null, "front": "Triple bottom-line", "back": "A business perspective encompassing economic, social, and environmental spheres of sustainability.", "hook": "“3Ps: Profit, People, Planet.”"}, {"unit": 2, "title": null, "front": "Stages of corporate citizenship", "back": "Five-stage model: Elementary, Engaged, Innovative, Integrated, Transforming.", "hook": "“EEIIT — from basic compliance to deep transformation.”"}, {"unit": 2, "title": null, "front": "Community obligations", "back": "Voluntary work to improve, beautify, and uplift a community.", "hook": "“Hands-on help for local neighborhoods.”"}, {"unit": 2, "title": null, "front": "Paternalism", "back": "A paternal display of social responsibility — doing good on behalf of others without their input.", "hook": "“Deciding what’s good for others, like a parent.”"}, {"unit": 2, "title": null, "front": "Socially responsible / ethical investing", "back": "Investment decisions influenced by social or ethical considerations.", "hook": "“Put your money where your values are.”"}, {"unit": 2, "title": null, "front": "Global corporate citizenship", "back": "Business responsibility to exercise rights and duties across national and cultural borders.", "hook": "“Being a good citizen anywhere you operate.”"}, {"unit": 2, "title": "Application-Style Flashcards", "front": "A company earns a profit, follows safety laws, treats suppliers fairly, and sponsors a local youth sports team. Which concept does this illustrate?", "back": "Carroll’s Pyramid of CSR — the four responsibilities: Economic, Legal, Ethical, and Philanthropic.", "hook": "Profit → laws → ethics → give back."}, {"unit": 2, "title": "Application-Style Flashcards", "front": "A firm reports financial earnings, tracks its carbon emissions, and measures employee volunteer hours in its annual review. Which concept does this illustrate?", "back": "Triple bottom-line — economic, social, and environmental dimensions of sustainability.", "hook": "Profit, people, planet — all measured."}]}, {"unit": 3, "title": "The Social Contract", "cards": [{"unit": 3, "title": "The Social Contract", "front": "Social contract (business)", "back": "A framework where business takes into consideration and adheres to the laws and regulations governing business practices.", "hook": "Business earns society’s permission by following the rules."}, {"unit": 3, "title": "The Social Contract", "front": "New social contract", "back": "An updated version of the business–society contract involving more alliances and partnerships with Civil Society Organizations (CSOs).", "hook": "Old contract = obey laws; new contract = partner with CSOs."}, {"unit": 3, "title": "The Social Contract", "front": "International Non-Governmental Organizations Accountability Charter", "back": "A charter developed to hold businesses more accountable for socially responsible practices.", "hook": "Think of it as a global pledge to keep CSR promises honest."}, {"unit": 3, "title": "The Social Contract", "front": "Reagan-Thatcher era", "back": "A period marked by DECREASED emphasis on government involvement in business, not increased.", "hook": "“Less state, more market” — the opposite of heavy regulation."}, {"unit": 3, "title": "The Social Contract", "front": "Friedman (1971) — Shareholder model", "back": "The sole purpose of a business is to maximize profits for shareholders.", "hook": "“The business of business is business” — shareholders come first, and only."}, {"unit": 3, "title": "The Social Contract", "front": "Freeman — Stakeholder theory", "back": "Corporations have a broader purpose — to create value for society, not just shareholders.", "hook": "Value for all, not just owners."}, {"unit": 3, "title": "The Social Contract", "front": "Business Roundtable (2019)", "back": "CEOs committed to delivering value to customers, employees, communities, AND shareholders — a shift toward the stakeholder model.", "hook": "The 2019 statement put stakeholders alongside shareholders."}, {"unit": 3, "title": "The Social Contract", "front": "Key distinction — Friedman vs. Freeman", "back": "Friedman = profit maximization for owners only; Freeman = value creation for all stakeholders.", "hook": "Friedman asks “How much profit?” Freeman asks “Who is affected?”"}, {"unit": 3, "title": "The Social Contract", "front": "Application: A CEO spends company funds on a community park instead of paying a larger shareholder dividend. How would Friedman and Freeman view this?", "back": "Friedman would reject it — the sole purpose of business is to maximize shareholder profits. Freeman would support it — corporations should create value for society, including the community.", "hook": "Shareholders only = Friedman; all affected groups = Freeman."}]}, {"unit": 4, "title": null, "cards": [{"unit": 4, "title": null, "front": "Social business enterprise (social mission focus)", "back": "A business that operates to benefit people rather than to generate private gains for owners.", "hook": "“Mission over margin” — profit is a tool, not the goal."}, {"unit": 4, "title": null, "front": "Social entrepreneurship", "back": "Making money for yourself by helping others — earning personal income while addressing a social problem.", "hook": "“Profit + purpose, but you keep the profit.”"}, {"unit": 4, "title": null, "front": "Social Enterprise Alliance models", "back": "Three recognized business models for social enterprises: (1) Opportunity employment — hiring people facing barriers; (2) Transformative products or services — offering goods/services that create social impact; (3) Donate back — donating a portion of profits to social causes.", "hook": "“Hire, Make, Give” — the three ways a social enterprise creates change."}, {"unit": 4, "title": null, "front": "Corporate philanthropies", "back": "Portions of corporate resources dedicated to advancing social causes or promoting the public good, often through donations, grants, or community programs.", "hook": "“The company’s charitable arm” — business dollars used for public benefit."}]}, {"unit": 5, "title": null, "cards": [{"unit": 5, "title": null, "front": "Sustainability", "back": "A measure of a business's ability to endure in a particular sphere.", "hook": "Ask, \"Can this business keep operating here over time?\""}, {"unit": 5, "title": null, "front": "Triple bottom-line approach (revisited)", "back": "Integrating economic, social, and environmental performance into business strategy.", "hook": "People, Planet, Profit – all three must be in the strategy."}, {"unit": 5, "title": null, "front": "Corporate sustainability (revisited)", "back": "Enduring shareholder value achieved within all three bottom-line spheres (economic, social, environmental).", "hook": "It's about lasting shareholder value, but only if it's built across all three spheres."}, {"unit": 5, "title": null, "front": "Key link (Sustainability and the three dimensions)", "back": "Sustainability = long-term viability across all three bottom-line dimensions (economic, social, environmental).", "hook": "If one dimension fails long-term, the whole business isn't sustainable."}, {"unit": 5, "title": null, "front": "Application Scenario: A company invests in energy-efficient machinery to cut operational costs, reduces its carbon footprint, and partners with local schools to train future workers. Which concept applies, and why?", "back": "Triple bottom-line approach. The company's action integrates economic performance (cost savings), environmental performance (reduced carbon), and social performance (community training) into a single business strategy.", "hook": "All three spheres (profit, planet, people) are present in one initiative."}]}, {"unit": 6, "title": null, "cards": [{"unit": 6, "title": null, "front": "Greenwashing", "back": "Deceptive marketing that makes products or practices appear environmentally friendly when they are not.", "hook": "\"Greenwashing = green + whitewash – it's all marketing smoke and mirrors, not real sustainability.\""}, {"unit": 6, "title": null, "front": "Green manufacturing", "back": "Production methods designed to minimize environmental impact.", "hook": "\"Think 'cradle-to-cradle' – reducing waste, energy, and pollution at the factory source, not just at the point of sale.\""}, {"unit": 6, "title": null, "front": "Sustainable practices and brand image", "back": "Genuine environmental responsibility builds brand image and customer loyalty; greenwashing erodes both.", "hook": "\"Authentic eco-efforts = loyal customers; fake eco-efforts = lost trust and reputation.\""}]}, {"unit": 7, "title": null, "cards": [{"unit": 7, "title": null, "front": "Workforce diversity management", "back": "Strategies for creating an inclusive environment that values differences among employees.", "hook": "It's the active *management* of diversity — not just having differences, but intentionally fostering inclusion through policies, training, and culture."}, {"unit": 7, "title": null, "front": "Inclusion vs. diversity", "back": "Diversity = the presence of differences; Inclusion = ensuring those differences are valued and integrated.", "hook": "Diversity is being invited to the party; inclusion is being asked to dance."}, {"unit": 7, "title": null, "front": "Cultural norms and beliefs in global contexts", "back": "Understanding varying cultural values is essential for managing diverse global workforces.", "hook": "What's respectful in one culture may offend in another — cultural awareness prevents costly misunderstandings in global teams."}]}, {"unit": 8, "title": null, "cards": [{"unit": 8, "title": null, "front": "Morals vs. Ethics", "back": "Morals = an individual’s personal moral compass; Ethics = standards set by groups or societies.", "hook": "Morals are personal; ethics are shared."}, {"unit": 8, "title": null, "front": "Business ethics", "back": "Applying moral principles to business behavior — rights, fairness, obligations, and benefits to society.", "hook": "Morals applied to business decisions."}, {"unit": 8, "title": null, "front": "Personal ethics code", "back": "Defines standards, recognizes exceptions, and ensures practicality in ethical dilemmas.", "hook": "Your personal rulebook: standards, exceptions, practicality."}, {"unit": 8, "title": null, "front": "Character components", "back": "Behavior, values, emotions, reasoning, and identity — together they shape ethical conduct.", "hook": "BVERI: Behavior, Values, Emotions, Reasoning, Identity."}, {"unit": 8, "title": null, "front": "Ownership theory", "back": "The firm is property of its owners (shareholders); their interests are prioritized.", "hook": "Shareholder-first: the firm belongs to its owners."}, {"unit": 8, "title": null, "front": "Stakeholder theory", "back": "Corporations create value for all stakeholders, not just owners.", "hook": "Create value for everyone the firm touches."}, {"unit": 8, "title": null, "front": "Market stakeholders", "back": "Engage in direct economic transactions with the firm (shareholders, suppliers, employees, customers).", "hook": "They have a direct financial tie to the firm."}, {"unit": 8, "title": null, "front": "Nonmarket stakeholders", "back": "Do not engage in direct economic exchange but are affected by the firm (community groups, government agencies, activists).", "hook": "No direct transaction, but still affected."}, {"unit": 8, "title": null, "front": "Internal stakeholders", "back": "Within the organization (employees, managers, shareholders).", "hook": "Inside the org chart."}, {"unit": 8, "title": null, "front": "External stakeholders", "back": "Outside the organization (government, suppliers, customers, creditors, community).", "hook": "Outside the firm, but still involved."}, {"unit": 8, "title": null, "front": "Primary stakeholders", "back": "Essential to business survival (employees, customers, investors).", "hook": "The firm can’t survive without them."}, {"unit": 8, "title": null, "front": "Secondary stakeholders", "back": "Indirectly affected by the firm (media, community groups).", "hook": "Affected, but not mission-critical."}, {"unit": 8, "title": null, "front": "Stakeholder analysis (4 questions)", "back": "Who are relevant stakeholders? What are their interests? What is their power? How are coalitions likely to form?", "hook": "WIPC — Who, Interests, Power, Coalitions."}, {"unit": 8, "title": null, "front": "Stakeholder salience", "back": "Importance based on three attributes — power, legitimacy, and urgency.", "hook": "PLU — Power, Legitimacy, Urgency."}, {"unit": 8, "title": null, "front": "Stakeholder power types", "back": "(1) Voting, (2) Economic, (3) Political, (4) Legal, (5) Informational.", "hook": "VEPLI — Voting, Economic, Political, Legal, Informational."}, {"unit": 8, "title": null, "front": "Stakeholder map", "back": "A graphical representation of stakeholder relationships and salience levels.", "hook": "A visual map of who matters and why."}, {"unit": 8, "title": null, "front": "Descriptive argument for stakeholder theory", "back": "A realistic description of how companies actually operate.", "hook": "It describes reality."}, {"unit": 8, "title": null, "front": "Normative argument for stakeholder theory", "back": "It is ethically right to consider all stakeholders.", "hook": "It’s the right thing to do."}, {"unit": 8, "title": null, "front": "Instrumental argument for stakeholder theory", "back": "Effective stakeholder management leads to better performance and sustainability.", "hook": "It works — good management = good results."}, {"unit": 8, "title": null, "front": "Ethics vs. Law", "back": "Ethics = standards and norms of behavior; Law = enforceable rules backed by legal sanctions.", "hook": "Ethics is the compass; law is the fence."}, {"unit": 8, "title": null, "front": "Ethical dilemma", "back": "A situation with no clear right or wrong answer.", "hook": "A “no-win” choice between competing values."}, {"unit": 8, "title": null, "front": "Ethical criterion", "back": "A standard used to evaluate actions — examples include duty, utility, rights, and justice.", "hook": "DURJ — Duty, Utility, Rights, Justice."}, {"unit": 8, "title": null, "front": "Ethical safeguards", "back": "Specific approaches businesses can build into company policies and culture to promote ethical behavior.", "hook": "Policies + culture = ethical guardrails."}, {"unit": 8, "title": null, "front": "Organizational ethics", "back": "Organizations with an ethical culture outperform those without.", "hook": "Ethical culture = performance edge."}, {"unit": 8, "title": null, "front": "Moral atmosphere", "back": "The unspoken understanding among employees of what behavior is acceptable within the organization.", "hook": "The office “vibe” that sets the ethical tone."}, {"unit": 8, "title": null, "front": "Application — A CEO rejects a profitable plant closure because it would hurt employees and the local town. Which theory does this reflect?", "back": "Stakeholder theory — the firm creates value for all stakeholders, not just shareholders.", "hook": "If ownership theory ruled, the shareholders’ profit would win."}, {"unit": 8, "title": null, "front": "Application — A shareholder argues the firm exists only to maximize owner profits; a manager argues the firm should create value for employees, customers, and the community too. Which two theories are in conflict?", "back": "Ownership theory (shareholder primacy) vs. stakeholder theory (all stakeholders matter).", "hook": "Friedman vs. Freeman — profit-only vs. value-for-all."}, {"unit": 8, "title": null, "front": "Application — A protest group with no financial ties to a company campaigns against its labor practices. How would you classify this stakeholder?", "back": "Nonmarket secondary stakeholder — affected by the firm but no direct economic exchange.", "hook": "They don’t buy from you, but they still show up."}, {"unit": 8, "title": null, "front": "Application — Employees and customers are essential to a firm’s survival; media and community groups are not. Classify these stakeholders.", "back": "Employees/customers = primary stakeholders; media/community = secondary stakeholders.", "hook": "Primary = survival; secondary = side effects."}, {"unit": 8, "title": null, "front": "Application — A government agency with legal authority issues an urgent compliance order. Which three attributes make it salient?", "back": "Power, legitimacy, and urgency.", "hook": "PLU — Power, Legitimacy, Urgency."}, {"unit": 8, "title": null, "front": "Application — Before a major project, a manager lists affected groups, their interests, their influence, and possible alliances. What tool is this?", "back": "Stakeholder analysis (4 questions).", "hook": "WIPC — Who, Interests, Power, Coalitions."}]}, {"unit": 9, "title": null, "cards": [{"unit": 9, "title": null, "front": "Friedman vs. Freeman (compare/contrast)", "back": "Friedman = shareholder primacy: the firm’s only duty is to maximize profit for shareholders. Freeman = stakeholder model: the firm should create broad value for all affected parties, not just owners.", "hook": "“Friedman says business is about shareholders; Freeman says business is about stakeholders.”"}, {"unit": 9, "title": null, "front": "Carroll’s Pyramid (apply to scenarios)", "back": "Four levels of corporate responsibility: Economic (be profitable) → Legal (obey the law) → Ethical (do what is right) → Philanthropic (be a good citizen). Each level builds on the one below.", "hook": "“Must make money, must obey law, should do right, nice to give back.”"}, {"unit": 9, "title": null, "front": "Stakeholder vs. Ownership theory", "back": "Ownership theory = the firm serves its owners/shareholders. Stakeholder theory = the firm serves all affected parties: employees, customers, communities, suppliers, etc.", "hook": "“Ownership = owners first; Stakeholder = everyone affected counts.”"}, {"unit": 9, "title": null, "front": "Social contract evolution", "back": "The changing expectations society places on business. Business used to be separate from government; now firms form new alliances with civil society organizations (CSOs) and are held to broader accountability.", "hook": "“Society rewrites the ‘rules’ of business as expectations evolve.”"}, {"unit": 9, "title": null, "front": "Key themes across all units", "back": "Business and society are interconnected; business has responsibility beyond profit; expectations of business evolve over time.", "hook": "“No firm is an island — the social contract keeps moving.”"}, {"unit": 9, "title": null, "front": "Market vs. nonmarket stakeholders", "back": "Market stakeholders engage in direct economic transactions with the firm (customers, employees, suppliers, investors). Nonmarket stakeholders affect or are affected by the firm without direct market exchange (media, communities, NGOs, regulators).", "hook": "“Market = direct exchange; Nonmarket = surrounding social/political context.”"}, {"unit": 9, "title": null, "front": "Internal vs. external stakeholders", "back": "Internal stakeholders are inside the organization (owners, employees, managers). External stakeholders are outside the firm (suppliers, customers, communities, government).", "hook": "“Internal = inside the payroll; External = outside the firm.”"}, {"unit": 9, "title": null, "front": "Primary vs. secondary stakeholders", "back": "Primary stakeholders are essential for the firm’s survival (employees, customers, investors, suppliers). Secondary stakeholders are not essential to transactions but are still affected by or can affect the firm (media, communities, advocacy groups).", "hook": "“Primary = vital to survival; Secondary = relevant but not transactional.”"}, {"unit": 9, "title": null, "front": "Stakeholder salience", "back": "The degree to which a stakeholder’s claim gets managerial attention. It depends on power + legitimacy + urgency.", "hook": "“High salience = power + legitimacy + urgency.”"}, {"unit": 9, "title": null, "front": "Reagan-Thatcher era (MC trick)", "back": "The Reagan/Thatcher era is associated with DECREASED government involvement in business, through deregulation and privatization.", "hook": "“If an MC answer says ‘more government regulation,’ be suspicious — it was less.”"}, {"unit": 9, "title": null, "front": "Greenwashing vs. sustainability", "back": "Greenwashing = deceptive marketing that overstates environmental responsibility. Sustainability = genuine long-term environmental, social, and economic practice.", "hook": "“Greenwashing is lip service; sustainability is real service.”"}, {"unit": 9, "title": null, "front": "Ethics vs. morals", "back": "Ethics = group or societal standards of right and wrong. Morals = an individual’s personal compass.", "hook": "“Ethics = society’s rules; Morals = personal GPS.”"}, {"unit": 9, "title": null, "front": "Triple bottom line", "back": "Business performance measured across economic + social + environmental results.", "hook": "“People, Planet, Profit — the 3Ps.”"}, {"unit": 9, "title": null, "front": "Social entrepreneurship", "back": "Helping others or solving social problems while also making money.", "hook": "“Do good and make profit at the same time.”"}, {"unit": 9, "title": null, "front": "Stakeholder analysis", "back": "A structured process to identify and assess stakeholders: Who are the stakeholders? What are their interests? What power do they hold? (salience depends on power, legitimacy, and urgency).", "hook": "“Who, what do they want, and how much can they push.”"}, {"unit": 9, "title": null, "front": "APPLICATION: A CEO says, “Our only job is to increase profit for shareholders, even if the plant’s pollution hurts the local community.” Which concept applies?", "back": "Friedman’s shareholder-primacy view — it ignores Freeman’s stakeholder model, which says the community is also a stakeholder.", "hook": "“Profit-only = Friedman; all affected parties = Freeman.”"}, {"unit": 9, "title": null, "front": "APPLICATION: A company is barely making a profit but keeps giving big donations to a local museum. How would Carroll’s Pyramid evaluate this?", "back": "Carroll’s Pyramid would say the economic layer is the foundation; philanthropy is the top layer and should not replace economic viability, legal compliance, or ethical obligations.", "hook": "“You can’t build a pyramid on a weak base.”"}, {"unit": 9, "title": null, "front": "APPLICATION: A factory expansion affects employees, customers, nearby neighbors, and the mayor. Which stakeholders are primary vs. secondary?", "back": "Employees and customers = primary stakeholders (essential to the firm). Neighbors and the mayor = secondary/nonmarket stakeholders (affected but not part of the firm’s direct economic transactions).", "hook": "“Primary = direct survival; Secondary = social/environmental context.”"}, {"unit": 9, "title": null, "front": "APPLICATION: A firm’s annual report shows higher profits, lower carbon emissions, and better employee volunteer programs. Which concept does this reflect?", "back": "Triple bottom line — measuring economic, social, and environmental performance together.", "hook": "“Profit, people, planet — all reported as success.”"}]}];
+const UNITS = [[1, "Introduction to Business and Society"], [2, "Corporate Social Responsibility"], [3, "The Social Contract"], [4, "Social Business Enterprise"], [5, "Sustainability"], [6, "Going Green"], [7, "Managing Diversity in the Workplace"], [8, "Managing Ethics"], [9, "Final Reflections / Comprehensive Review"]];
+
+const allCards = [];
+FLASHCARDS.forEach(u=>{
+  const ut = UNITS.find(x=>x[0]===u.unit)[1];
+  u.cards.forEach(c=>{
+    allCards.push({unit:u.unit, unitTitle:ut, front:c.front, back:c.back, hook:c.hook||null});
+  });
+});
+
+let deck = allCards.slice();
+let idx = 0;
+let filterUnit = "all";
+
+const cardEl = document.getElementById("card");
+const termEl = document.getElementById("term");
+const defEl = document.getElementById("def");
+const hookEl = document.getElementById("hook");
+const hookTextEl = document.getElementById("hookText");
+const frontUnitEl = document.getElementById("frontUnit");
+const backUnitEl = document.getElementById("backUnit");
+const cardIdxEl = document.getElementById("cardIdx");
+const cardTotalEl = document.getElementById("cardTotal");
+const curUnitEl = document.getElementById("curUnit");
+
+/* build filter dropdown */
+const filterSel = document.getElementById("unitFilter");
+UNITS.forEach(([u,title])=>{
+  const o = document.createElement("option");
+  o.value = u; o.textContent = `Unit ${u}: ${title}`;
+  filterSel.appendChild(o);
+});
+
+function applyFilter(){
+  if(filterUnit==="all") deck = allCards.slice();
+  else deck = allCards.filter(c=>c.unit===filterUnit);
+  idx = 0;
+  render();
+}
+
+filterSel.addEventListener("change",()=>{
+  filterUnit = filterSel.value;
+  cardEl.classList.remove("flipped");
+  applyFilter();
+});
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+}
+document.getElementById("shuffleBtn").addEventListener("click",()=>{
+  shuffle(deck);
+  idx = 0;
+  cardEl.classList.remove("flipped");
+  render();
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(filterUnit==="all") deck = allCards.slice();
+  else deck = allCards.filter(c=>c.unit===filterUnit);
+  idx = 0;
+  cardEl.classList.remove("flipped");
+  render();
+});
+
+function render(){
+  cardTotalEl.textContent = deck.length;
+  if(deck.length===0){
+    cardIdxEl.textContent = "0";
+    termEl.textContent = "No cards";
+    defEl.textContent = "No cards match this filter.";
+    hookEl.classList.add("hidden");
+    curUnitEl.textContent = "";
+    frontUnitEl.textContent = "";
+    backUnitEl.textContent = "";
+    return;
+  }
+  const c = deck[idx];
+  cardIdxEl.textContent = idx+1;
+  curUnitEl.textContent = `Unit ${c.unit}`;
+  termEl.textContent = c.front;
+  defEl.textContent = c.back;
+  frontUnitEl.textContent = `Unit ${c.unit}`;
+  backUnitEl.textContent = c.unit;
+  if(c.hook){ hookTextEl.textContent = c.hook; hookEl.classList.remove("hidden"); }
+  else { hookEl.classList.add("hidden"); }
+}
+
+function flip(){ cardEl.classList.toggle("flipped"); }
+cardEl.addEventListener("click",flip);
+document.getElementById("flipBtn").addEventListener("click",flip);
+
+function next(){
+  if(deck.length===0) return;
+  cardEl.classList.remove("flipped");
+  idx = (idx+1)%deck.length;
+  render();
+}
+function prev(){
+  if(deck.length===0) return;
+  cardEl.classList.remove("flipped");
+  idx = (idx-1+deck.length)%deck.length;
+  render();
+}
+document.getElementById("nextBtn").addEventListener("click",next);
+document.getElementById("prevBtn").addEventListener("click",prev);
+
+document.addEventListener("keydown",(e)=>{
+  if(e.key==="ArrowRight") next();
+  else if(e.key==="ArrowLeft") prev();
+  else if(e.key===" ") { e.preventDefault(); flip(); }
+});
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>BUS3306 Interactive Quiz — Business &amp; Society</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1c2733; --muted:#5b6b7a;
+    --accent:#25447a; --accent-soft:#e7eefb; --line:#e2e8f2;
+    --green:#1e8e3e; --green-soft:#e6f6ea; --red:#c62828; --red-soft:#fdeaea;
+    --gold:#f0a500; --shadow:0 6px 20px rgba(28,39,51,.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       background:var(--bg); color:var(--ink); line-height:1.5;}
+  header{background:linear-gradient(135deg,#1b3a6b,#25447a 60%,#2f5caa);
+         color:#fff; padding:18px 18px 16px;}
+  .wrap{max-width:760px; margin:0 auto; padding:0 6px;}
+  .brand{font-size:12px; letter-spacing:1.5px; text-transform:uppercase; opacity:.85; font-weight:600;}
+  h1{font-size:22px; margin:2px 0 2px; font-weight:700;}
+  .sub{font-size:13px; opacity:.9;}
+  .stars-inline{color:var(--gold); font-size:14px;}
+  /* scores */
+  .scores{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;}
+  .score-chip{background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25);
+              padding:7px 12px; border-radius:10px; font-size:13px; font-weight:600; white-space:nowrap;}
+  .score-chip b{font-size:16px;}
+  /* tabs */
+  .tabs{display:flex; gap:8px; overflow-x:auto; padding:12px 16px; background:var(--card);
+        border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5;}
+  .tab{flex:0 0 auto; border:1px solid var(--line); background:#fff; color:var(--muted);
+       border-radius:20px; padding:7px 11px; font-size:12.5px; cursor:pointer;
+       white-space:nowrap; transition:all .15s; font-weight:600; display:inline-flex; align-items:center; gap:4px;}
+  .tab:hover{border-color:var(--accent); color:var(--accent);}
+  .tab.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .tab .tstar{color:var(--gold);}
+  .tab.active .tstar{color:#ffd54a;}
+  /* main */
+  main{padding:18px 16px 40px;}
+  .unit-title{font-size:15px; color:var(--muted); margin:0 0 6px;}
+  .unit-title b{color:var(--accent);}
+  .qnum{font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.5px; text-transform:uppercase; margin:22px 0 6px;}
+  .qcard{background:var(--card); border:1px solid var(--line); border-radius:14px;
+         box-shadow:var(--shadow); padding:16px 16px 14px; margin-bottom:14px;}
+  .qtext{font-size:16px; font-weight:600; margin:0 0 12px;}
+  .opts{display:flex; flex-direction:column; gap:8px;}
+  .opt{display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line);
+       border-radius:10px; padding:11px 14px; font-size:14.5px; cursor:pointer; color:var(--ink);
+       line-height:1.4; transition:all .12s; font-family:inherit;}
+  .opt .letter{font-weight:700; color:var(--accent); margin-right:8px;}
+  .opt:hover:not(:disabled){border-color:var(--accent); background:var(--accent-soft);}
+  .opt:disabled{cursor:default; opacity:1;}
+  .opt.correct{background:var(--green-soft); border-color:var(--green);}
+  .opt.correct .letter{color:var(--green);}
+  .opt.wrong{background:var(--red-soft); border-color:var(--red);}
+  .opt.wrong .letter{color:var(--red);}
+  .opt.correct-mark{position:relative;}
+  .hint{margin-top:12px; background:#fff8e6; border:1px solid #f4d78a; border-radius:10px;
+        padding:10px 12px; font-size:13px; color:#6b5200;}
+  .hint b{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.8px; color:#a07b00; margin-bottom:3px;}
+  .hidden{display:none !important;}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin:6px 0 16px;}
+  .btn{background:var(--accent); color:#fff; border:none; border-radius:10px; padding:11px 16px;
+       font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn.ghost{background:#fff; color:var(--accent); border:1.5px solid var(--accent);}
+  .answerkey{background:var(--card); border:1px solid var(--line); border-radius:14px;
+             box-shadow:var(--shadow); padding:14px 16px; margin-bottom:16px;}
+  .answerkey h3{margin:0 0 10px; font-size:14px; color:var(--accent);}
+  .akey-item{font-size:13px; padding:6px 0; border-bottom:1px dashed var(--line);}
+  .akey-item:last-child{border-bottom:none;}
+  .akey-item .q{color:var(--muted);}
+  .akey-item .a{font-weight:700; color:var(--green); margin-left:6px;}
+  footer{color:var(--muted); font-size:12px; text-align:center; padding:10px 16px 30px;}
+  .reset-note{font-size:12px; color:var(--muted);}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">UoPeople · BUS 3306 · Business &amp; Society</div>
+    <h1>Interactive MCQ Quiz</h1>
+    <div class="sub">92 questions across 9 units · <span class="stars-inline">★</span> = high-yield units</div>
+    <div class="scores">
+      <div class="score-chip" id="overallChip">Overall: <b id="overallScore">0/92</b></div>
+      <div class="score-chip" id="unitChip">Unit: <b id="unitScore">0/10</b></div>
+      <div class="score-chip" id="doneChip">Answered: <b id="doneCount">0</b>/92</div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="btnrow">
+      <button class="btn ghost" id="answerKeyBtn">Show Answer Key</button>
+      <button class="btn ghost" id="resetBtn">Reset Answer States</button>
+    </div>
+
+    <div class="answerkey hidden" id="answerKey">
+      <h3>Answer Key — <span id="akTitle"></span></h3>
+      <div id="akList"></div>
+    </div>
+
+    <div id="quizArea"></div>
+
+    <div class="reset-note">Performance persists while you switch between unit tabs. Use <b>Reset</b> to clear your scores.</div>
+  </div>
+</main>
+
+<footer>BUS3306 Interactive Quiz · self-contained study tool</footer>
+
+<script>
+const QUIZZES = [{"unit": 1, "questions": [{"question": "In the business and society context, what defines a business?", "options": ["Any organization that provides services without earning revenue", "A government agency that regulates commerce and trade", "An organization engaged in making a product or providing a service for profit", "Any group of people who share a common interest"], "answer_index": 2, "hint": null}, {"question": "Society, as defined in this course, includes:", "options": ["Only the shareholders and employees of corporations", "Human beings and the social structures they create", "The legal and political systems alone", "The physical environment where businesses operate"], "answer_index": 1, "hint": null}, {"question": "Why is the relationship between business and society called an interactive system?", "options": ["Businesses control society through advertising", "Society dictates every business decision", "Business and society influence each other continuously", "Businesses and society operate in completely separate spheres"], "answer_index": 2, "hint": null}, {"question": "According to General Systems Theory (GST), businesses:", "options": ["Can be understood by examining only their internal operations", "Should remain isolated from social and political pressures", "Exist independently of the broader social environment", "Are embedded in a broader social environment and depend on it"], "answer_index": 3, "hint": null}, {"question": "Which of the following is NOT one of the four macroenvironment (PEST) forces?", "options": ["Political", "Economic", "Natural environment", "Social"], "answer_index": 2, "hint": "Natural environment is a dynamic force, not part of PEST."}, {"question": "Which of the following is NOT one of the six dynamic forces in the business environment?", "options": ["Changing societal expectations", "Political forces", "Natural environment", "Globalization"], "answer_index": 1, "hint": "Political forces belong to PEST, not the dynamic forces list."}, {"question": "When a growing number of consumers demand that companies eliminate single-use plastics, and companies change their packaging in response, this is primarily an example of:", "options": ["Evolving regulations", "Changing societal expectations", "Ethical reasoning", "Just-in-Time delivery"], "answer_index": 1, "hint": null}, {"question": "A company that expands its supply chain across several countries and adapts to different cultural norms is responding primarily to which dynamic force?", "options": ["Technological innovation", "Evolving regulations", "Globalization", "Natural environment"], "answer_index": 2, "hint": null}, {"question": "Which of the following is the best example of evolving regulations as a dynamic force?", "options": ["A company voluntarily reduces waste to improve its reputation", "A new environmental law requires businesses to report carbon emissions", "Consumers switch to competitors because of a scandal", "A firm uses artificial intelligence to improve customer service"], "answer_index": 1, "hint": null}, {"question": "Just-in-Time (JIT) delivery and corporate alliances are similar because both:", "options": ["Maximize inventory costs to ensure product availability", "Are strategies for coordinating with suppliers and other stakeholders to improve operational efficiency", "Are required by government regulation", "Eliminate the need for external partnerships"], "answer_index": 1, "hint": null}]}, {"unit": 2, "questions": [{"question": "** According to Carroll's Pyramid of CSR, which responsibility is considered the foundation upon which all other responsibilities rest?", "options": ["Ethical responsibility", "Legal responsibility", "Economic responsibility", "Philanthropic responsibility"], "answer_index": 2, "hint": null}, {"question": "** Which term refers to a business's willingness and activity in responding to social demands, rather than just holding a set of principles?", "options": ["Corporate social responsibility", "Corporate social responsiveness", "Corporate citizenship", "Triple bottom-line"], "answer_index": 1, "hint": null}, {"question": "** The triple bottom-line approach to corporate sustainability includes which three spheres?", "options": ["Economic, legal, ethical", "Economic, social, environmental", "Social, ethical, philanthropic", "Financial, environmental, governance"], "answer_index": 1, "hint": null}, {"question": "** Which of the following correctly lists the five stages of corporate citizenship in order from least to most advanced?", "options": ["Elementary, Engaged, Innovative, Integrated, Transforming", "Transforming, Integrated, Innovative, Engaged, Elementary", "Elementary, Engaged, Integrated, Innovative, Transforming", "Engaged, Elementary, Innovative, Transforming, Integrated"], "answer_index": 0, "hint": null}, {"question": "** Which CSR responsibility involves voluntary activities guided by the expectation that businesses \"give back\" to society?", "options": ["Economic responsibility", "Legal responsibility", "Ethical responsibility", "Philanthropic responsibility"], "answer_index": 3, "hint": null}, {"question": "** Corporate sustainability, as defined by the triple bottom-line approach, aims to:", "options": ["Maximize shareholder wealth solely through economic gains", "Achieve enduring shareholder value while integrating economic, social, and environmental considerations", "Ensure legal compliance and ethical behavior only", "Focus exclusively on philanthropic activities"], "answer_index": 1, "hint": null}, {"question": "** The term \"corporate citizenship\" refers to:", "options": ["A company's legal status as a citizen of a country", "A collection of concepts related to CSR, focusing on how businesses act as members of society", "The process of registering a business as a nonprofit", "A philanthropic approach to giving back to the community"], "answer_index": 1, "hint": null}, {"question": "** Socially responsible or ethical investing is characterized by:", "options": ["Investing exclusively in government bonds", "Making investment decisions based primarily on social or ethical considerations", "Focusing only on financial returns regardless of social impact", "Requiring all investments to be in green technologies"], "answer_index": 1, "hint": null}, {"question": "** In the context of community obligations, \"paternalism\" refers to:", "options": ["A partnership approach where community members have equal voice", "A paternal display of social responsibility, doing good for others without their input", "A legal requirement for companies to fund community projects", "A form of philanthropy that is solely driven by employee contributions"], "answer_index": 1, "hint": null}, {"question": "** Global corporate citizenship refers to:", "options": ["A company's responsibility to obey only local laws", "The exercise of a business's rights and duties across national and cultural borders", "A strategy for outsourcing operations globally", "A form of corporate philanthropy targeting developing countries"], "answer_index": 1, "hint": null}]}, {"unit": 3, "questions": [{"question": "Which statement best describes the traditional social contract in business?", "options": ["A binding legal document signed by the CEO and the government.", "A framework in which business takes into consideration and adheres to laws and regulations governing business practices.", "A voluntary promise to donate 2% of profits to NGOs.", "A contract with employees requiring lifetime employment."], "answer_index": 1, "hint": null}, {"question": "The Reagan-Thatcher era is best remembered for:", "options": ["Decreased emphasis on government involvement in business.", "Expanded government planning of the economy.", "A new social contract with civil society organizations.", "Adoption of Freeman’s stakeholder model by most firms."], "answer_index": 0, "hint": null}, {"question": "According to Milton Friedman, the sole social responsibility of business is to:", "options": ["Maximize benefits for all stakeholders.", "Pursue social impact over profit.", "Maximize profits for shareholders.", "Partner with CSOs to solve social issues."], "answer_index": 2, "hint": null}, {"question": "Which statement best reflects Edward Freeman’s stakeholder theory?", "options": ["Corporations have a broader purpose: to create value for society, not just shareholders.", "Profit maximization is the only legal obligation.", "Shareholders should be the only focus.", "Stakeholder interests should be considered only if they increase dividends."], "answer_index": 0, "hint": null}, {"question": "The key Friedman-vs-Freeman distinction is:", "options": ["Friedman wants more government regulation; Freeman wants less.", "Friedman focuses on employees; Freeman focuses on shareholders.", "They are basically identical.", "Friedman sees shareholders as the only legitimate concern; Freeman believes value should be created for all stakeholders."], "answer_index": 3, "hint": null}, {"question": "The 2019 Business Roundtable statement signaled a shift by CEOs toward:", "options": ["The shareholder model described by Friedman.", "Government ownership of major corporations.", "The stakeholder model, committing to deliver value to customers, employees, communities, AND shareholders.", "Abandoning profit as a corporate objective."], "answer_index": 2, "hint": null}, {"question": "The “new social contract” differs from the traditional social contract because it:", "options": ["Eliminates all partnerships with NGOs.", "Concentrates exclusively on government regulation.", "Requires businesses to become nonprofits.", "Involves more alliances and partnerships with Civil Society Organizations (CSOs)."], "answer_index": 3, "hint": null}, {"question": "According to the Unit 3 content, which of the following was developed to hold businesses more accountable for socially responsible practices?", "options": ["The International Non-Governmental Organizations Accountability Charter", "The Reagan-Thatcher economic reform agenda", "The Friedman shareholder doctrine", "The traditional social contract"], "answer_index": 0, "hint": null}, {"question": "Before 2019, the dominant corporate model, often associated with Friedman, held that a corporation’s primary purpose was to:", "options": ["Serve the community.", "Maximize profits for shareholders.", "Balance all stakeholders equally.", "Avoid paying dividends."], "answer_index": 1, "hint": null}, {"question": "Which example best illustrates the stakeholder orientation championed by Freeman and echoed in the 2019 Business Roundtable statement?", "options": ["A firm hides environmental violations to protect quarterly earnings.", "A company ends all charitable giving to boost stock price.", "A firm lobbies to remove worker safety regulations so it can cut costs.", "A CEO redesigns a product to reduce environmental harm while still earning a profit for shareholders."], "answer_index": 3, "hint": null}]}, {"unit": 4, "questions": [{"question": "What is the primary purpose of a **social business enterprise**?", "options": ["Maximizing shareholder wealth", "Benefiting people rather than making private gains", "Minimizing tax liability for owners", "Competing aggressively with nonprofit organizations"], "answer_index": 1, "hint": null}, {"question": "Which statement best describes **social entrepreneurship**?", "options": ["Using government grants to fund a nonprofit", "Making money for yourself by helping others", "Donating all corporate profits to charity", "Creating a business with no revenue model"], "answer_index": 1, "hint": null}, {"question": "Under the **Social Enterprise Alliance** models, “opportunity employment” refers to:", "options": ["Hiring executives from traditional corporations", "Providing jobs to people facing employment barriers", "Offering unpaid internships to college students", "Outsourcing work to lower-cost international markets"], "answer_index": 1, "hint": null}, {"question": "A company sells eco-friendly household products, and the products themselves are designed to reduce plastic pollution. Which Social Enterprise Alliance model does this best illustrate?", "options": ["Opportunity employment", "Transformative products or services", "Donate back", "Corporate philanthropy"], "answer_index": 1, "hint": null}, {"question": "A business pledges 10% of its annual profits to fund local food banks. Which Social Enterprise Alliance model does this best illustrate?", "options": ["Opportunity employment", "Transformative products or services", "Donate back", "Social entrepreneurship"], "answer_index": 2, "hint": null}, {"question": "**Corporate philanthropies** are best defined as:", "options": ["Nonprofits created by individual social entrepreneurs", "Portions of corporate resources dedicated to advancing social causes or promoting public good", "Government programs that fund private businesses", "Employee volunteer time only, with no financial contribution"], "answer_index": 1, "hint": null}, {"question": "Which statement best distinguishes a **social business enterprise** from a traditional business?", "options": ["Social business enterprises never earn revenue", "Social business enterprises focus on benefiting people rather than making private gains", "Social business enterprises are always owned by the government", "Social business enterprises are required to donate all profits to charity"], "answer_index": 1, "hint": null}, {"question": "What is the key difference between **social entrepreneurship** and a **social business enterprise**?", "options": ["Social entrepreneurship focuses on making money for yourself while helping others; social business enterprise prioritizes benefiting people over private gain", "They are exactly the same concept", "Social entrepreneurship never involves earning profit", "Social business enterprise must always be structured as a nonprofit"], "answer_index": 0, "hint": null}, {"question": "Which of the following is **NOT** one of the Social Enterprise Alliance models?", "options": ["Opportunity employment", "Transformative products or services", "Donate back", "Franchise expansion"], "answer_index": 3, "hint": null}, {"question": "A social enterprise hires and trains formerly incarcerated individuals to produce and sell handmade goods. This is best categorized under which model?", "options": ["Opportunity employment", "Transformative products or services", "Donate back", "Corporate philanthropy"], "answer_index": 0, "hint": null}]}, {"unit": 5, "questions": [{"question": "According to the unit content, which statement best defines sustainability in a business context?", "options": ["A company's ability to maximize quarterly profits above all other considerations", "A measure of a business's ability to endure in a particular sphere", "The exclusive focus on reducing carbon emissions and waste", "The process of satisfying only government regulatory requirements"], "answer_index": 1, "hint": null}, {"question": "The triple bottom-line approach requires businesses to integrate which three dimensions into their strategy?", "options": ["Production, marketing, and finance", "Economic, social, and environmental performance", "Profit, people, and planet only when legally required", "Local, national, and global market expansion"], "answer_index": 1, "hint": null}, {"question": "Which of the following is the best example of the economic dimension in the triple bottom line?", "options": ["Reducing water usage in manufacturing processes", "Providing fair wages and safe working conditions", "Generating long-term profitability and shareholder returns", "Donating to local community charities"], "answer_index": 2, "hint": null}, {"question": "Corporate sustainability, as defined in the unit, emphasizes:", "options": ["Enduring shareholder value achieved within all three bottom-line spheres", "Sacrificing economic profit to maximize environmental benefits", "Prioritizing social causes over financial viability", "Achieving short-term gains by exploiting natural resources"], "answer_index": 0, "hint": null}, {"question": "A common misunderstanding about sustainability is that it focuses solely on:", "options": ["Environmental protection", "Economic profitability", "Social equality", "Government compliance"], "answer_index": 0, "hint": null}, {"question": "Why is sustainability considered a measure of long-term viability?", "options": ["Because it ensures survival across economic, social, and environmental dimensions over time", "Because it guarantees immediate revenue growth in every fiscal quarter", "Because it eliminates all business risks permanently", "Because it focuses only on avoiding legal penalties"], "answer_index": 0, "hint": null}, {"question": "In the triple bottom-line approach, which outcome would represent a failure to balance all three dimensions?", "options": ["A profitable company that pollutes a local river and pays workers below living wage", "A company that invests in renewable energy but maintains modest profits", "A business that pays high taxes and supports local schools", "A firm that balances profit, people, and planet in its operations"], "answer_index": 0, "hint": null}, {"question": "Which statement correctly connects sustainability to the broader business environment?", "options": ["Sustainability is irrelevant to a firm's long-term success since it increases costs", "Sustainability is a strategic approach that supports enduring shareholder value via economic, social, and environmental performance", "Sustainability applies only to non-market stakeholders such as NGOs and communities", "Sustainability means reducing all business activity to minimize environmental impact"], "answer_index": 1, "hint": null}, {"question": "A company claims to practice the triple bottom line. Which action would be most inconsistent with that claim?", "options": ["Publishing an annual report on environmental metrics, social initiatives, and financial results", "Lobbying against environmental regulations while advertising green products", "Investing in employee training programs and community development", "Setting long-term targets for carbon neutrality and diversity"], "answer_index": 1, "hint": null}, {"question": "Which of the following best illustrates the integration of all three bottom-line spheres?", "options": ["A firm cuts jobs and wages to increase its stock price", "A firm develops a cost-effective, eco-friendly product and pays employees fair wages while generating profit", "A firm donates to charity only in years of exceptionally high profit", "A firm meets minimum legal requirements for pollution control but ignores employee safety"], "answer_index": 1, "hint": null}]}, {"unit": 6, "questions": [{"question": "What is the primary definition of greenwashing?", "options": ["The process of making products using recycled materials.", "Deceptive marketing that makes products appear more environmentally friendly than they are.", "The legal requirement for companies to report their carbon footprint.", "A manufacturing process that eliminates all waste."], "answer_index": 1, "hint": null}, {"question": "What is a likely long-term consequence of a company engaging in greenwashing?", "options": ["Increased customer loyalty due to perceived environmental responsibility.", "Erosion of brand image and customer trust once the deception is revealed.", "Immediate regulatory fines that are easily absorbed.", "A temporary boost in stock price that never recovers."], "answer_index": 1, "hint": null}, {"question": "Which of the following best distinguishes green manufacturing from greenwashing?", "options": ["Green manufacturing is a marketing strategy, while greenwashing is a production method.", "Greenwashing is a marketing strategy, while green manufacturing involves actual production methods designed to minimize environmental impact.", "Both are interchangeable terms for sustainable business practices.", "Greenwashing focuses on cost reduction, while green manufacturing focuses on profit."], "answer_index": 1, "hint": null}, {"question": "A company claims its plastic bottles are \"eco-friendly\" because they are slightly thinner, but the bottles are not recyclable. This is an example of:", "options": ["Green manufacturing", "Sustainable branding", "Greenwashing", "Regulatory compliance"], "answer_index": 2, "hint": null}, {"question": "How does genuine environmental responsibility affect brand image?", "options": ["It has no effect on brand image.", "It builds brand image and customer loyalty.", "It always reduces brand image due to higher costs.", "It only matters for B2B companies."], "answer_index": 1, "hint": null}, {"question": "Why do companies often engage in greenwashing?", "options": ["Because they are legally required to be environmentally friendly.", "To capitalize on consumer demand for sustainability without making real operational changes.", "To reduce their manufacturing costs.", "To comply with international trade agreements."], "answer_index": 1, "hint": null}, {"question": "What is the core focus of green manufacturing?", "options": ["Marketing the company's environmental efforts.", "Designing production methods to minimize environmental impact.", "Increasing the price of products to reflect their eco-friendly status.", "Creating new environmental regulations."], "answer_index": 1, "hint": null}, {"question": "Which scenario best represents a genuine sustainable practice?", "options": ["A company redesigns its packaging to use 100% recycled paper and reduces its energy consumption by 30% in its factories.", "A company launches a TV ad campaign highlighting its \"green\" initiatives but makes no changes to its supply chain.", "A company changes its logo to a green color to imply environmentalism.", "A company purchases carbon offsets without reducing any of its own emissions."], "answer_index": 0, "hint": null}, {"question": "What is the relationship between greenwashing and customer loyalty?", "options": ["Greenwashing generally increases customer loyalty because customers feel good about the brand.", "Greenwashing erodes customer loyalty over time because it breaks trust.", "Greenwashing has no impact on customer loyalty.", "Greenwashing increases loyalty only if the products are cheaper."], "answer_index": 1, "hint": null}, {"question": "Which of the following statements is TRUE regarding greenwashing?", "options": ["It is a legal term used to describe companies that follow environmental regulations.", "It involves making a product appear environmentally friendly through deceptive marketing rather than actual sustainable practices.", "It is a type of green manufacturing that uses non-toxic materials.", "It is a strategy that always leads to long-term success."], "answer_index": 1, "hint": null}]}, {"unit": 7, "questions": [{"question": "Which of the following best distinguishes \"diversity\" from \"inclusion\" in a workplace context?**", "options": ["Diversity refers to hiring practices, while inclusion refers to promotion practices.", "Diversity is the presence of differences among employees, while inclusion is ensuring those differences are valued and integrated.", "Diversity is a legal requirement, while inclusion is a voluntary corporate initiative.", "Diversity focuses on demographic traits, while inclusion focuses on personality traits."], "answer_index": 1, "hint": null}, {"question": "A company has a workforce that reflects a wide range of racial, ethnic, and gender backgrounds, but employees from minority groups report feeling ignored in meetings and excluded from decision-making. This scenario best illustrates:**", "options": ["A failure of diversity but a success of inclusion.", "A success of diversity but a failure of inclusion.", "A success of both diversity and inclusion.", "A failure of both diversity and inclusion."], "answer_index": 1, "hint": null}, {"question": "Which of the following is the PRIMARY goal of workforce diversity management?**", "options": ["To satisfy legal quotas and avoid discrimination lawsuits.", "To create an inclusive environment where differences are valued and leveraged for organizational success.", "To ensure all employees are treated identically regardless of background.", "To prioritize hiring from underrepresented groups over merit-based selection."], "answer_index": 1, "hint": null}, {"question": "When managing a culturally diverse global team, a manager who assumes that direct communication styles are universally preferred is likely making which error?**", "options": ["Overemphasizing the importance of cultural intelligence.", "Applying their own cultural norms as a universal standard.", "Correctly prioritizing efficiency over relationship-building.", "Ignoring the need for any cross-cultural training."], "answer_index": 1, "hint": null}, {"question": "Which of the following practices BEST demonstrates genuine inclusion in the workplace?**", "options": ["Establishing a mandatory diversity training program once per year.", "Actively seeking and incorporating input from employees of all backgrounds in key decisions.", "Creating employee resource groups but not involving them in policy changes.", "Ensuring that hiring panels include at least one minority representative."], "answer_index": 1, "hint": null}, {"question": "A common challenge in managing workplace diversity is:**", "options": ["That diversity management eliminates all conflicts within teams.", "That unconscious bias can undermine even well-intentioned diversity policies.", "That diversity initiatives are only relevant for multinational corporations.", "That cultural differences have no impact on team dynamics."], "answer_index": 1, "hint": null}, {"question": "Which of the following statements about leadership and diversity management is MOST accurate?**", "options": ["Diversity management is primarily the responsibility of the human resources department.", "Effective diversity management requires active commitment and modeling from top leadership.", "Leaders should avoid discussing cultural differences to prevent offense.", "Diversity management succeeds only when leaders adopt a \"color-blind\" approach."], "answer_index": 1, "hint": null}, {"question": "In a global business context, cultural norms and beliefs are important to understand because:**", "options": ["They determine the legal requirements for diversity in each country.", "They shape how employees perceive authority, communication, and collaboration, which affects management effectiveness.", "They only matter when employees are working across international borders.", "They are static and do not evolve over time."], "answer_index": 1, "hint": null}, {"question": "Which of the following is an example of an effective diversity management strategy?**", "options": ["Treating all employees the same to avoid singling out any group.", "Providing mentorship programs specifically designed to support the career advancement of underrepresented employees.", "Relying on informal networks to identify high-potential employees.", "Avoiding any discussion of cultural or identity differences in the workplace."], "answer_index": 1, "hint": null}, {"question": "An organization measures the success of its diversity efforts solely by the percentage of minority employees hired. This approach is insufficient because it:**", "options": ["Focuses too much on qualitative rather than quantitative outcomes.", "Ignores whether those employees are retained, promoted, and genuinely included.", "Overemphasizes the role of inclusion in organizational performance.", "Fails to account for the legal minimums of representation."], "answer_index": 1, "hint": null}]}, {"unit": 8, "questions": [{"question": "** Which of the following best distinguishes **morals** from **ethics**?", "options": ["Morals are standards set by groups or societies, while ethics are an individual's personal beliefs", "Morals are an individual's personal moral compass, while ethics are standards set by groups or societies", "Morals and ethics are interchangeable terms with no meaningful distinction", "Morals are enforceable rules backed by legal sanctions, while ethics are voluntary guidelines"], "answer_index": 1, "hint": null}, {"question": "** A community activist group that protests a company's environmental practices but engages in **no direct economic transaction** with the firm would be classified as a:", "options": ["Market stakeholder", "Internal stakeholder", "Nonmarket stakeholder", "Primary stakeholder"], "answer_index": 2, "hint": null}, {"question": "** Which theorist would argue that a corporation's primary responsibility is to maximize shareholder value, treating the firm as the property of its owners?", "options": ["R. Edward Freeman", "Milton Friedman", "John Rawls", "Peter Drucker"], "answer_index": 1, "hint": null}, {"question": "** Stakeholder **salience** is determined by which three attributes?", "options": ["Power, legitimacy, and urgency", "Voting, economic, and legal power", "Market, nonmarket, and internal status", "Primary, secondary, and tertiary classification"], "answer_index": 0, "hint": null}, {"question": "** Which of the following is **NOT** one of the five stakeholder power types?", "options": ["Voting power", "Economic power", "Political power", "Charismatic power"], "answer_index": 3, "hint": null}, {"question": "** An argument that effective stakeholder management leads to better financial performance and long-term sustainability is classified as the:", "options": ["Descriptive argument", "Normative argument", "Instrumental argument", "Legal argument"], "answer_index": 2, "hint": null}, {"question": "** Which statement **accurately** distinguishes ethics from law?", "options": ["Ethics are enforceable rules backed by legal sanctions, while law consists of voluntary norms", "Law consists of enforceable rules backed by legal sanctions, while ethics are standards and norms of behavior", "Ethics and law are identical concepts with no practical difference", "Law applies only to businesses, while ethics applies only to individuals"], "answer_index": 1, "hint": null}, {"question": "** Which of the following is an example of a **secondary** stakeholder?", "options": ["Employees", "Customers", "Investors", "Media"], "answer_index": 3, "hint": null}, {"question": "** Which of the following is an example of an **ethical criterion** used to evaluate actions?", "options": ["Profitability", "Duty", "Market share", "Stock price"], "answer_index": 1, "hint": null}, {"question": "** The four questions in stakeholder analysis include all of the following **EXCEPT**:", "options": ["Who are the relevant stakeholders?", "What are their interests?", "What is their power?", "How much profit can be generated from each stakeholder?"], "answer_index": 3, "hint": null}]}, {"unit": 9, "questions": [{"question": "** In a classic debate on corporate responsibility, Milton Friedman argues that a corporation's primary obligation is to maximize shareholder profits within legal boundaries, while R. Edward Freeman contends that corporations must balance the interests of all affected parties. Which statement BEST captures the fundamental distinction between these two views?", "options": ["Friedman prioritizes long-term sustainability; Freeman prioritizes short-term profits", "Friedman advocates for shareholder primacy; Freeman advocates for a multi-stakeholder model of value creation", "Friedman believes government should regulate business; Freeman believes in self-regulation", "Friedman focuses on environmental concerns; Freeman focuses on financial returns"], "answer_index": 1, "hint": null}, {"question": "** A pharmaceutical company must decide whether to raise the price of a life-saving drug. According to Carroll's Pyramid of Corporate Social Responsibility, which consideration should be the company's FIRST priority?", "options": ["Philanthropic responsibility—donating free drugs to low-income patients", "Ethical responsibility—doing what is fair beyond legal requirements", "Legal responsibility—complying with all pricing regulations", "Economic responsibility—remaining profitable to stay in business"], "answer_index": 3, "hint": null}, {"question": "** Under the **ownership theory** of the firm, which of the following is the primary purpose of the corporation?", "options": ["To serve the interests of all stakeholders affected by corporate decisions", "To serve the interests of its owners (shareholders) above all others", "To balance profit with social and environmental concerns", "To maximize value for employees and communities"], "answer_index": 1, "hint": null}, {"question": "** The evolution of the social contract between business and society has been characterized by which of the following trends?", "options": ["A shift from government-business separation to new alliances with civil society organizations (CSOs) and broader accountability expectations", "A steady decline in the importance of corporate accountability over time", "A move toward complete government ownership of major industries", "A return to the traditional view that businesses owe nothing to society beyond taxes"], "answer_index": 0, "hint": null}, {"question": "** A clothing company claims its products are \"eco-friendly\" and \"sustainable\" in its marketing campaigns, but an investigation reveals the company uses toxic dyes and high water consumption in its factories. This practice is best described as:", "options": ["Sustainability—a genuine long-term commitment to environmental practices", "Social entrepreneurship—balancing profit with social good", "Greenwashing—deceptive marketing that misrepresents environmental practices", "Corporate philanthropy—voluntary charitable contributions"], "answer_index": 2, "hint": null}, {"question": "** According to the stakeholder salience framework, which combination of attributes determines how much attention a firm should give to a particular stakeholder?", "options": ["Power + legitimacy + urgency", "Wealth + influence + proximity", "Size + reputation + longevity", "Interest + authority + frequency"], "answer_index": 0, "hint": null}, {"question": "** A manager personally believes that lying to customers is wrong (based on her own values), but her company's industry norms and professional codes of conduct do not explicitly prohibit certain misleading advertising tactics. The difference between her personal beliefs and the industry standards illustrates the distinction between:", "options": ["Ethics (group/societal standards) and morals (individual compass)", "Legal compliance and regulatory oversight", "Market stakeholders and nonmarket stakeholders", "Primary and secondary stakeholder interests"], "answer_index": 0, "hint": null}, {"question": "** A corporation reports strong financial profits but is criticized for poor labor conditions and high carbon emissions. Which framework would evaluate the company's performance across ALL THREE of these dimensions?", "options": ["Carroll's Pyramid of CSR", "The Triple Bottom Line (economic + social + environmental)", "The Ownership Theory of the firm", "Shareholder value maximization"], "answer_index": 1, "hint": null}, {"question": "** An entrepreneur starts a business that provides affordable solar-powered lighting to rural villages without electricity, while also earning a modest profit. This venture is best categorized as:", "options": ["Corporate philanthropy—donating profits to charity", "Greenwashing—using environmental claims for marketing", "Social entrepreneurship—helping others while making money", "Nonmarket stakeholder management—addressing government concerns"], "answer_index": 2, "hint": null}, {"question": "** A manager is conducting a stakeholder analysis for a proposed factory expansion. Which of the following is the correct sequence of questions she should ask?", "options": ["What are the costs? What are the benefits? What is the timeline? What is the risk?", "Who are the stakeholders? What are their interests? What power do they have? What coalitions might form?", "How many stakeholders are there? How large are they? How wealthy are they? How vocal are they?", "Who is the CEO? What is the board's position? What do regulators want? What do competitors do?"], "answer_index": 1, "hint": null}, {"question": "** Which of the following statements BEST reflects the key theme that connects all units of this course?", "options": ["Business and society operate in separate spheres and should remain independent", "Business and society are interconnected, with responsibilities that extend beyond profit to evolving expectations", "The only responsibility of business is to obey the law and maximize shareholder returns", "Government should have no role in regulating corporate behavior"], "answer_index": 1, "hint": null}, {"question": "** Which of the following scenarios BEST illustrates the application of the **stakeholder theory** (as opposed to the ownership theory)?", "options": ["A CEO decides to lay off 500 workers to boost quarterly earnings for shareholders", "A company reduces its environmental footprint and improves worker safety even though it slightly reduces short-term profits", "A firm donates to charity only when profits exceed analyst expectations", "A corporation moves its headquarters to a state with lower taxes and fewer regulations"], "answer_index": 1, "hint": null}]}];
+const UNITS = [[1, "Introduction to Business and Society"], [2, "Corporate Social Responsibility"], [3, "The Social Contract"], [4, "Social Business Enterprise"], [5, "Sustainability"], [6, "Going Green"], [7, "Managing Diversity in the Workplace"], [8, "Managing Ethics"], [9, "Final Reflections / Comprehensive Review"]];
+const PRIORITY = new Set([2, 3, 5, 6, 8]);
+
+/* answered[u][qIndex] = chosenOptionIndex or undefined */
+const answered = {};
+let currentUnit = 1;
+let answerKeyOpen = false;
+
+const qLetter = ["A","B","C","D"];
+
+function unitTotal(u){ return QUIZZES.find(x=>x.unit===u).questions.length; }
+
+/* ---- tabs ---- */
+function renderTabs(){
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  UNITS.forEach(([u,title])=>{
+    const t = document.createElement("button");
+    t.className = "tab" + (u===currentUnit?" active":"");
+    t.dataset.unit = u;
+    const star = PRIORITY.has(u) ? '<span class="tstar">★</span>' : "";
+    t.innerHTML = `${star}Unit ${u}`;
+    t.title = title;
+    t.addEventListener("click", ()=>selectUnit(u));
+    tabs.appendChild(t);
+  });
+}
+
+function selectUnit(u){
+  currentUnit = u;
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.classList.toggle("active", +t.dataset.unit===u);
+  });
+  answerKeyOpen = false;
+  document.getElementById("answerKey").classList.add("hidden");
+  document.getElementById("answerKeyBtn").textContent = "Show Answer Key";
+  renderQuiz();
+  updateScores();
+}
+
+/* ---- quiz rendering ---- */
+function renderQuiz(){
+  const unit = QUIZZES.find(x=>x.unit===currentUnit);
+  const area = document.getElementById("quizArea");
+  const ut = UNITS.find(x=>x[0]===currentUnit)[1];
+  if(!answered[currentUnit]) answered[currentUnit] = {};
+  let total = unit.questions.length;
+  let html = `<div class="unit-title">Unit ${currentUnit}: <b>${ut}</b></div>`;
+  unit.questions.forEach((q,i)=>{
+    const chosen = answered[currentUnit][i];
+    html += `<div class="qnum">Question ${i+1} of ${total}</div>`;
+    html += `<div class="qcard" id="qcard-${currentUnit}-${i}">`;
+    html += `<p class="qtext">${q.question}</p>`;
+    html += `<div class="opts">`;
+    q.options.forEach((opt,j)=>{
+      let cls = "opt";
+      let disabled = chosen!==undefined ? "disabled" : "";
+      if(chosen!==undefined){
+        if(j===q.answer_index) cls += " correct";
+        else if(j===chosen) cls += " wrong";
+        disabled = "disabled";
+      }
+      html += `<button class="${cls}" ${disabled} data-u="${currentUnit}" data-q="${i}" data-o="${j}">
+                 <span class="letter">${qLetter[j]}.</span>${opt}</button>`;
+    });
+    html += `</div>`;
+    if(chosen!==undefined && q.hint){
+      html += `<div class="hint"><b>Hint</b>${q.hint}</div>`;
+    }
+    html += `</div>`;
+  });
+  area.innerHTML = html;
+  area.querySelectorAll(".opt").forEach(btn=>{
+    btn.addEventListener("click",()=>answer(btn));
+  });
+}
+
+function answer(btn){
+  const u = +btn.dataset.u, qi = +btn.dataset.q, oi = +btn.dataset.o;
+  const q = QUIZZES.find(x=>x.unit===u).questions[qi];
+  answered[u][qi] = oi;
+  // re-render the whole unit for consistent state
+  renderQuiz();
+  updateScores();
+}
+
+/* ---- scores ---- */
+function updateScores(){
+  let overallCorrect=0, overallAnswered=0;
+  QUIZZES.forEach(unit=>{
+    const a = answered[unit.unit]||{};
+    Object.keys(a).forEach(k=>{
+      const qi = +k;
+      if(unit.questions[qi].answer_index === a[k]) overallCorrect++;
+      overallAnswered++;
+    });
+  });
+  document.getElementById("overallScore").textContent = overallCorrect+"/92";
+  document.getElementById("doneCount").textContent = overallAnswered;
+
+  const cu = QUIZZES.find(x=>x.unit===currentUnit);
+  const a = answered[currentUnit]||{};
+  let uCorrect=0, uAnswered=0;
+  Object.keys(a).forEach(k=>{
+    if(cu.questions[+k].answer_index === a[k]) uCorrect++;
+    uAnswered++;
+  });
+  document.getElementById("unitScore").textContent = uCorrect+"/"+cu.questions.length;
+}
+
+/* ---- answer key ---- */
+document.getElementById("answerKeyBtn").addEventListener("click",()=>{
+  answerKeyOpen = !answerKeyOpen;
+  const ak = document.getElementById("answerKey");
+  document.getElementById("answerKeyBtn").textContent = answerKeyOpen ? "Hide Answer Key" : "Show Answer Key";
+  if(answerKeyOpen){
+    const unit = QUIZZES.find(x=>x.unit===currentUnit);
+    const ut = UNITS.find(x=>x[0]===currentUnit)[1];
+    document.getElementById("akTitle").textContent = `Unit ${currentUnit}: ${ut}`;
+    let l = "";
+    unit.questions.forEach((q,i)=>{
+      l += `<div class="akey-item"><span class="q">Q${i+1}:</span><span class="a">${qLetter[q.answer_index]}.</span><span> ${q.options[q.answer_index]}</span></div>`;
+    });
+    document.getElementById("akList").innerHTML = l;
+  }
+  ak.classList.toggle("hidden", !answerKeyOpen);
+});
+
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  answered[currentUnit] = {};
+  renderQuiz(); updateScores();
+});
+
+renderTabs();
+renderQuiz();
+updateScores();
+</script>
+</body>
+</html>
